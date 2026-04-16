@@ -46,55 +46,50 @@ export default function HardwareModal({ open, onClose }: HardwareModalProps) {
           {/* Modal */}
           <motion.div
             key="modal"
-            className="fixed inset-4 md:inset-8 lg:inset-16 z-50 flex flex-col rounded-2xl border border-slate-700 bg-slate-950 shadow-2xl shadow-black/60 overflow-hidden"
-            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            className="fixed inset-4 md:inset-8 lg:inset-12 z-50 flex flex-col rounded-2xl border-2 border-gray-300 bg-white shadow-2xl overflow-hidden"
+            initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 20 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            exit={{ opacity: 0, scale: 0.95, y: 16 }}
+            transition={{ type: "spring", stiffness: 320, damping: 28 }}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/80">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white">
               <div className="flex items-center gap-3">
-                <div className="flex gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-red-500" />
-                  <span className="w-3 h-3 rounded-full bg-yellow-500" />
-                  <span className="w-3 h-3 rounded-full bg-green-500" />
+                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
                 </div>
-                <h2 className="text-base font-bold text-white tracking-wide">
-                  🔧 Hardware Implementation — ESP32 Source Code
+                <h2 className="text-base font-bold text-gray-900">
+                  Hardware Implementation — ESP32 Source Code
                 </h2>
               </div>
-              <button
-                onClick={onClose}
-                className="text-slate-400 hover:text-white transition-colors text-xl leading-none"
-              >
+              <button onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors text-xl leading-none">
                 ✕
               </button>
             </div>
 
             {/* Info Banner */}
-            <div className="px-6 py-3 bg-indigo-950/50 border-b border-indigo-800/30 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded-full border border-indigo-500/30">
+            <div className="px-6 py-2.5 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded border border-blue-300">
                 ESP-IDF / Arduino Core 3.x
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-gray-600">
                 Flash Sender code to each bed ESP32 · Flash Receiver code to the Master ESP32
               </span>
-              <span className="text-xs font-mono text-yellow-400 bg-yellow-500/10 px-2 py-0.5 rounded border border-yellow-500/20">
-                ⚠ Update masterMAC[] with your Master's MAC address
+              <span className="text-xs font-mono text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
+                ⚠ Update masterMAC[] with your Master&apos;s MAC address
               </span>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1 px-6 pt-4">
+            <div className="flex gap-1 px-6 pt-4 bg-gray-50 border-b border-gray-200">
               {(["sender", "receiver"] as Tab[]).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-5 py-2 rounded-t-lg text-sm font-semibold transition-all duration-200 ${
+                  className={`px-5 py-2.5 text-sm font-semibold transition-all duration-200 border-b-2 ${
                     activeTab === tab
-                      ? "bg-slate-800 text-cyan-300 border border-b-0 border-slate-700"
-                      : "text-slate-500 hover:text-slate-300"
+                      ? "border-blue-600 text-blue-700"
+                      : "border-transparent text-gray-500 hover:text-gray-700"
                   }`}
                 >
                   {tab === "sender" ? "📡 Sender Node (Bed)" : "🖥 Master Node (Receiver)"}
@@ -103,12 +98,12 @@ export default function HardwareModal({ open, onClose }: HardwareModalProps) {
             </div>
 
             {/* Code Area */}
-            <div className="flex-1 overflow-hidden flex flex-col px-6 pb-6">
-              <div className="flex-1 relative rounded-b-xl rounded-tr-xl border border-slate-700 overflow-hidden">
+            <div className="flex-1 overflow-hidden flex flex-col px-6 pb-6 pt-4 bg-gray-50">
+              <div className="flex-1 relative rounded-xl border border-gray-300 overflow-hidden">
                 {/* Copy Button */}
                 <button
                   onClick={() => copyCode(activeTab)}
-                  className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-xs font-medium text-slate-300 hover:text-white transition-all border border-slate-600/50 backdrop-blur"
+                  className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/90 hover:bg-white text-xs font-medium text-gray-700 hover:text-gray-900 transition-all border border-gray-300 shadow-sm"
                 >
                   {(activeTab === "sender" ? copiedSender : copiedReceiver) ? (
                     <><span>✓</span> Copied!</>
@@ -139,13 +134,12 @@ export default function HardwareModal({ open, onClose }: HardwareModalProps) {
               </div>
 
               {/* Architecture note */}
-              <div className="mt-3 px-3 py-2.5 rounded-xl border border-slate-700/40 bg-slate-900/50 text-xs text-slate-400 leading-relaxed">
-                <strong className="text-slate-300">Architecture Note:</strong> Each Sender broadcasts its{" "}
-                <code className="text-cyan-400 bg-slate-800 px-1 rounded">IVDataPacket</code> struct using{" "}
-                <code className="text-cyan-400 bg-slate-800 px-1 rounded">esp_now_send()</code>. The Master receives
+              <div className="mt-3 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600 leading-relaxed">
+                <strong className="text-gray-800">Architecture Note:</strong> Each Sender broadcasts its{" "}
+                <code className="text-blue-700 bg-blue-50 px-1 rounded border border-blue-200">IVDataPacket</code> struct using{" "}
+                <code className="text-blue-700 bg-blue-50 px-1 rounded border border-blue-200">esp_now_send()</code>. The Master receives
                 all packets via the{" "}
-                <code className="text-cyan-400 bg-slate-800 px-1 rounded">OnDataRecv</code> callback and identifies
-                senders by their MAC address — no Wi-Fi router required.
+                <code className="text-blue-700 bg-blue-50 px-1 rounded border border-blue-200">OnDataRecv</code> callback — no Wi-Fi router required.
               </div>
             </div>
           </motion.div>
