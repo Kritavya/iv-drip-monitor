@@ -3,92 +3,108 @@ import { MASTER_SVG, DIRECT_RANGE_M, HOP_RANGE_M, posDist } from "./constants";
 export interface RoutePoint {
   x: number;
   y: number;
-  /** If this waypoint is a relay bed, stores its ID; undefined = master node. */
+  /** Defined when this waypoint is a relay bed; undefined means master node. */
   relayId?: number;
 }
 
+const MASTER_ID = -1;
+
 /**
- * Greedy ESP-NOW multi-hop routing.
+ * Dijkstra-based ESP-NOW mesh routing.
  *
- * Algorithm:
- *  1. If source is within DIRECT_RANGE_M of master → single direct hop.
- *  2. Otherwise find the bed that is (a) reachable from current position
- *     within HOP_RANGE_M and (b) closest to master (reduces path quickly).
- *  3. Jump through up to 4 relays; if master is reachable at any step → done.
- *  4. Returns null when no path exists.
+ * Edge weight = actual hop distance in metres (proxy for signal quality / RSSI).
+ * This finds the path with the LOWEST TOTAL HOP DISTANCE, which means it prefers
+ * shorter individual links (stronger signal) over fewer hops — matching real
+ * mesh firmware behaviour (e.g. painlessMesh signal-quality routing).
  *
- * Returned array is the list of waypoints **after the source**, ending with
- * the master node (relayId === undefined) or the furthest reachable relay.
+ * Constraints:
+ *  - Bed → Bed hops: max HOP_RANGE_M (110 m)
+ *  - Bed → Master hops: max DIRECT_RANGE_M (75 m)
+ *
+ * Returns ordered list of waypoints FROM source TO master, or null if no path.
  */
 export function computeRoute(
   sourcePos: { x: number; y: number },
   sourceId: number,
   otherBeds: Array<{ id: number; position: { x: number; y: number } }>
 ): RoutePoint[] | null {
-  // Direct to master?
-  if (posDist(sourcePos, MASTER_SVG) <= DIRECT_RANGE_M) {
-    return [{ ...MASTER_SVG }];
-  }
+  // Build node list: source + all other beds + master
+  const nodes: Array<{ id: number; pos: { x: number; y: number } }> = [
+    { id: sourceId, pos: sourcePos },
+    ...otherBeds.map(b => ({ id: b.id, pos: b.position })),
+    { id: MASTER_ID, pos: MASTER_SVG },
+  ];
+  const nodeMap = new Map(nodes.map(n => [n.id, n]));
 
-  const path: RoutePoint[] = [];
-  let cur = sourcePos;
-  const visited = new Set<number>([sourceId]);
+  // Dijkstra initialisation
+  const dist = new Map<number, number>(nodes.map(n => [n.id, n.id === sourceId ? 0 : Infinity]));
+  const prev = new Map<number, number>();
+  const pq   = new Set<number>(nodes.map(n => n.id));
 
-  for (let hop = 0; hop < 4; hop++) {
-    // Can we reach master from current position?
-    if (posDist(cur, MASTER_SVG) <= DIRECT_RANGE_M) {
-      path.push({ ...MASTER_SVG });
-      return path;
+  while (pq.size > 0) {
+    // Pop node with minimum distance
+    let u = -999; let uDist = Infinity;
+    for (const id of pq) {
+      const d = dist.get(id) ?? Infinity;
+      if (d < uDist) { u = id; uDist = d; }
     }
+    if (u === -999 || uDist === Infinity) break; // no reachable nodes remain
+    pq.delete(u);
+    if (u === MASTER_ID) break; // shortest path to master found
 
-    // Pick the best relay: reachable + closest to master + not yet visited
-    let best: (typeof otherBeds)[0] | null = null;
-    let bestDist = Infinity;
+    const uNode = nodeMap.get(u)!;
 
-    for (const bed of otherBeds) {
-      if (visited.has(bed.id)) continue;
-      if (posDist(cur, bed.position) > HOP_RANGE_M) continue;
-      const d = posDist(bed.position, MASTER_SVG);
-      if (d < bestDist) {
-        best = bed;
-        bestDist = d;
+    for (const id of pq) {
+      const vNode = nodeMap.get(id)!;
+      // Bed-to-master uses DIRECT_RANGE_M; all other hops use HOP_RANGE_M
+      const range   = id === MASTER_ID ? DIRECT_RANGE_M : HOP_RANGE_M;
+      const hopDist = posDist(uNode.pos, vNode.pos);
+      if (hopDist > range) continue;
+
+      const alt = uDist + hopDist;
+      if (alt < (dist.get(id) ?? Infinity)) {
+        dist.set(id, alt);
+        prev.set(id, u);
       }
     }
-
-    if (!best) return null; // dead end — no route
-
-    path.push({ ...best.position, relayId: best.id });
-    cur = best.position;
-    visited.add(best.id);
   }
 
-  // After 4 relays still not at master → try one final direct step
-  if (posDist(cur, MASTER_SVG) <= DIRECT_RANGE_M) {
-    path.push({ ...MASTER_SVG });
-    return path;
-  }
+  if ((dist.get(MASTER_ID) ?? Infinity) === Infinity) return null; // unreachable
 
-  return null; // no route within max hops
+  // Reconstruct path from master back to source
+  const path: RoutePoint[] = [];
+  let curr = MASTER_ID;
+  while (curr !== sourceId) {
+    const p = prev.get(curr);
+    if (p === undefined) return null;
+    path.unshift(
+      curr === MASTER_ID
+        ? { ...MASTER_SVG }
+        : { ...nodeMap.get(curr)!.pos, relayId: curr }
+    );
+    curr = p;
+  }
+  return path;
 }
 
-/** Derive the hop count label from a route (null = no route). */
+/** Human-readable hop label derived from a route. */
 export function hopLabel(route: RoutePoint[] | null): string {
   if (!route) return "No Route";
-  const relays = route.filter((r) => r.relayId !== undefined).length;
+  const relays = route.filter(r => r.relayId !== undefined).length;
   return relays === 0 ? "Direct" : `${relays}-Hop`;
 }
 
-/** Colour coding by hop count for consistent use across components. */
+/** Colour for a full route (for SVG lines, badges, etc.). */
 export function hopColor(route: RoutePoint[] | null): string {
   if (!route) return "#dc2626";
-  const relays = route.filter((r) => r.relayId !== undefined).length;
+  const relays = route.filter(r => r.relayId !== undefined).length;
   return hopColorByCount(relays);
 }
 
 /** Colour directly from relay count. */
 export function hopColorByCount(relays: number): string {
-  if (relays === 0) return "#16a34a";
-  if (relays === 1) return "#2563eb";
-  if (relays === 2) return "#7c3aed";
-  return "#d97706";
+  if (relays === 0) return "#16a34a"; // green  – direct
+  if (relays === 1) return "#2563eb"; // blue   – 1-hop
+  if (relays === 2) return "#7c3aed"; // purple – 2-hop
+  return "#d97706";                   // amber  – 3+ hop
 }

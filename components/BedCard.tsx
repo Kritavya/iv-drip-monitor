@@ -45,7 +45,7 @@ export default function BedCard({
 
   return (
     <motion.div layout
-      className={`relative flex flex-col gap-2.5 rounded-xl border-2 bg-white p-3.5 shadow-sm transition-colors duration-300 ${
+      className={`relative flex flex-col gap-3 rounded-xl border-2 bg-white p-5 shadow-sm transition-colors duration-300 ${
         bed.alarmFired  ? "border-red-500 shadow-red-100"
         : active        ? "border-green-400"
         : isMonitoring  ? "border-amber-400"
@@ -103,10 +103,10 @@ export default function BedCard({
         )}
       </AnimatePresence>
 
-      {/* IV Bag visual (compact) */}
-      <div className="flex items-center gap-3">
+      {/* IV Bag visual */}
+      <div className="flex items-center gap-4">
         <IVBag filling={fillPct} active={active} lastStatus={bed.lastPacketStatus} drops={bed.drops} />
-        <div className="flex-1 flex flex-col gap-1.5">
+        <div className="flex-1 flex flex-col gap-2">
           {/* Fill bar */}
           <div>
             <div className="flex justify-between text-[9px] text-gray-400 mb-0.5">
@@ -121,7 +121,7 @@ export default function BedCard({
             </div>
           </div>
           {/* Stats mini grid */}
-          <div className="grid grid-cols-3 gap-1 text-center">
+          <div className="grid grid-cols-3 gap-1.5 text-center">
             <MiniStat label="Drops" value={bed.drops} />
             <MiniStat label="d/min" value={bed.flowRate > 0 ? bed.flowRate : "—"} />
             <MiniStat label="Loss"  value={`${pktLoss}%`} red={pktLoss > 20} />
@@ -144,7 +144,7 @@ export default function BedCard({
       <button
         onClick={() => bed.isRunning ? onStop(bed.id) : onStart(bed.id)}
         disabled={bed.alarmFired || !route}
-        className={`w-full py-2 rounded-xl text-xs font-bold tracking-wide transition-all text-white ${
+        className={`w-full py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all text-white ${
           !route         ? "bg-gray-300 cursor-not-allowed"
           : bed.alarmFired ? "bg-gray-300 cursor-not-allowed"
           : bed.isRunning  ? "bg-red-600 hover:bg-red-700"
@@ -159,9 +159,9 @@ export default function BedCard({
 
 function MiniStat({ label, value, red }: { label: string; value: string|number; red?: boolean }) {
   return (
-    <div className="flex flex-col items-center bg-gray-50 border border-gray-200 rounded-lg py-1">
-      <span className="text-[8px] text-gray-400 uppercase">{label}</span>
-      <span className={`text-xs font-bold font-mono ${red ? "text-red-600" : "text-gray-800"}`}>{value}</span>
+    <div className="flex flex-col items-center bg-gray-50 border border-gray-200 rounded-xl py-1.5">
+      <span className="text-[9px] text-gray-400 uppercase">{label}</span>
+      <span className={`text-sm font-bold font-mono ${red ? "text-red-600" : "text-gray-800"}`}>{value}</span>
     </div>
   );
 }
@@ -179,10 +179,11 @@ function IVBag({ filling, active, lastStatus, drops }: {
     : "from-red-400/80 to-orange-300/60";
   return (
     <div className="flex flex-col items-center gap-0.5 shrink-0">
-      <div className={`relative w-10 h-14 rounded-xl border-2 ${ring} bg-gray-50 overflow-hidden transition-colors`}>
+      <div className={`relative w-14 h-18 rounded-xl border-2 ${ring} bg-gray-50 overflow-hidden transition-colors`}
+        style={{ height: '72px', width: '56px' }}>
         <motion.div className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t ${liq}`}
           animate={{ height: `${fill}%` }} transition={{ type:"spring", stiffness:50 }}/>
-        <div className="absolute top-1 left-1.5 w-2 h-5 bg-white/40 rounded-full"/>
+        <div className="absolute top-1.5 left-2 w-2.5 h-6 bg-white/40 rounded-full"/>
         <AnimatePresence>
           {active && (
             <motion.div key="pulse" className="absolute inset-0 bg-green-300/15"
@@ -190,16 +191,16 @@ function IVBag({ filling, active, lastStatus, drops }: {
               exit={{ opacity: 0 }} transition={{ repeat: Infinity, duration: 0.5 }}/>
           )}
         </AnimatePresence>
-        <div className="absolute bottom-0.5 right-0.5">
-          <span className="text-[7px] font-mono text-white/80 bg-black/20 px-0.5 rounded">{drops}</span>
+        <div className="absolute bottom-1 right-1">
+          <span className="text-[8px] font-mono text-white/80 bg-black/20 px-0.5 rounded">{drops}</span>
         </div>
       </div>
-      <div className="w-px h-2.5 bg-gray-300"/>
-      <div className="relative w-7 h-5 rounded-b-full rounded-t-sm border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+      <div className="w-px h-3 bg-gray-300"/>
+      <div className="relative w-9 h-6 rounded-b-full rounded-t-sm border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
         <AnimatePresence>
           {active && (
-            <motion.div key={`d-${drops}`} className="absolute top-0 w-2 h-2.5 rounded-full bg-green-500"
-              initial={{ y:-8, opacity:1 }} animate={{ y:14, opacity:0.7 }} exit={{ opacity:0 }}
+            <motion.div key={`d-${drops}`} className="absolute top-0 w-2.5 h-3 rounded-full bg-green-500"
+              initial={{ y:-10, opacity:1 }} animate={{ y:16, opacity:0.7 }} exit={{ opacity:0 }}
               transition={{ duration: 0.4, ease:"easeIn" }}/>
           )}
         </AnimatePresence>
