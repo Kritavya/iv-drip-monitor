@@ -1,6 +1,7 @@
 "use client";
 import { motion, AnimatePresence } from "framer-motion";
 import { BedNode, MasterRecord, LogEntry } from "@/hooks/useEspNowSimulator";
+import { hopColorByCount } from "@/lib/routing";
 
 interface MasterDashboardProps {
   records: Record<number, MasterRecord>;
@@ -25,8 +26,8 @@ export default function MasterDashboard({ records, log, beds }: MasterDashboardP
         <h2 className="text-sm font-bold uppercase tracking-widest text-blue-700">Master Node — Received Data</h2>
       </div>
 
-      {/* Per-bed cards */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* Per-bed cards — scrollable 3-col grid */}
+      <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
         {beds.map((bed) => {
           const rec      = records[bed.id];
           const timeLeft = formatTime(bed.drops, bed.capacity, bed.dripsPerMin);
@@ -91,7 +92,13 @@ export default function MasterDashboard({ records, log, beds }: MasterDashboardP
                       {timeLeft}
                     </span>
                   </div>
-                  <span className="text-[9px] text-gray-400 font-mono">{rec.rssi} dBm</span>
+                  {/* Hops badge */}
+                  {rec.hops !== undefined && (
+                    <span className="text-[9px] font-bold px-1.5 rounded"
+                      style={{ color: hopColorByCount(rec.hops), background: hopColorByCount(rec.hops) + "18" }}>
+                      {rec.hops === 0 ? "Direct" : `${rec.hops}-hop`}
+                    </span>
+                  )}
                 </>
               ) : (
                 <p className="text-xs text-gray-400 italic mt-1">No signal</p>
